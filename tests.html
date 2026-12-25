@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm thử calc.js</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px; color: #1c2321; background: #fff; }
+  h1 { font-size: 1.4rem; margin: 0 0 12px; }
+  #summary { padding: 12px 16px; border-radius: 8px; font-weight: 600; background: #fbe9e7; color: #8c1d18; }
+  #summary.pass { background: #e3f3e8; color: #14532d; }
+  ul { list-style: none; padding: 0; }
+  li { padding: 8px 0; border-bottom: 1px solid #e3e7e5; overflow-wrap: anywhere; }
+  .tag { display: inline-block; min-width: 3.2em; font-weight: 600; color: #14532d; }
+  .fail .tag { color: #8c1d18; }
+  .detail { display: block; color: #8c1d18; font-size: .9rem; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Kiểm thử calc.js</h1>
+<p id="summary">Chưa chạy được. Kiểm tra xem file js/calc.js có nằm cạnh tests.html không.</p>
+<ul id="results"></ul>
+
+<script src="js/calc.js"></script>
+<script>
+(function () {
+  'use strict';
+  if (typeof Calc === 'undefined') return;
+
+  var results = [];
+
+  function test(name, fn) {
+    try {
+      fn();
+      results.push({ name: name, error: null });
+    } catch (e) {
+      results.push({ name: name, error: e.message });
+    }
+  }
+
+  // So sánh không phụ thuộc thứ tự khóa trong object.
+  function stable(value) {
+    return JSON.stringify(value, function (key, v) {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        return Object.keys(v).sort().reduce(function (o, k) { o[k] = v[k]; return o; }, {});
+      }
+      return v;
+    });
+  }
+
+  function equal(actual, expected) {
+    if (stable(actual) !== stable(expected)) {
+      throw new Error('Mong đợi: ' + stable(expected) + '\nNhận được: ' + stable(actual));
+    }
+  }
+
+  // Phải báo lỗi, và đúng loại lỗi đang kiểm tra.
+  function throwsWith(text, fn) {
+    var message = null;
+    try { fn(); } catch (e) { message = e.message; }
+    if (message === null) throw new Error('Đáng lẽ phải báo lỗi nhưng lại chạy qua.');
+    if (message.indexOf(text) === -1) {
+      throw new Error('Mong đợi lỗi có chữ: ' + text + '\nNhận được: ' + message);
+    }
+  }
+
+  function expense(amount, payerId, shares) {
+    return { id: 'e', title: 'Khoản thử', amount: amount, payerId: payerId, shares: shares };
+  }
+
+  function sumOf(list, key) {
+    return list.reduce(function (s, x) { return s + x[key]; }, 0);
+  }
+
+  // Tên minh họa, không phải người thật.
+  var members = [
+    { id: 'an', name: 'An' },
+    { id: 'binh', name: 'Bình' },
+    { id: 'chi', name: 'Chi' },
+    { id: 'dung', name: 'Dũng' }
+  ];
+  var all = ['an', 'binh', 'chi', 'dung'];
+
+  function trip(expenses) {
+    return { version: 1, id: 't', name: 'Chuyến thử', members: members, expenses: expenses };
+  }
+
+  // ----- Ca kiểm thử 1 trong PLAN.md -----
+  var trip1 = trip([
+    expense(1200000, 'an', Calc.splitEqual(1200000, all)),
+    expense(600000, 'binh', Calc.splitEqual(600000, all)),
+    expense(200000, 'chi', Calc.splitEqual(200000, ['an', 'chi']))
+  ]);
+
+  test('Ca 1: tổng chi là 2.000.000', function () {
+    equal(Calc.totalSpent(trip1.expenses), 2000000);
+  });
+
+  test('Ca 1: đã trả, phải chịu và số dư của từng người', function () {
+    equal(Calc.calcBalances(trip1), [
+      { memberId: 'an', paid: 1200000, owed: 550000, balance: 650000 },
+      { memberId: 'binh', paid: 600000, owed: 450000, balance: 150000 },
+      { memberId: 'chi', paid: 200000, owed: 550000, balance: -350000 },
+      { memberId: 'dung', paid: 0, owed: 450000, balance: -450000 }
+    ]);
+  });
+
+  test('Ca 1: gợi ý chuyển khoản', function () {
+    equal(Calc.suggestTransfers(Calc.calcBalances(trip1)), [
+      { fromId: 'dung', toId: 'an', amount: 450000 },
+      { fromId: 'chi', toId: 'an', amount: 200000 },
+      { fromId: 'chi', toId: 'binh', amount: 150000 }
+    ]);
+  });
+
+  // ----- Ca kiểm thử 2 và chia đều -----
+  test('Ca 2: 100.000 chia 3 người là 33.334, 33.333, 33.333', function () {
+    equal(Calc.splitEqual(100000, ['an', 'binh', 'chi']), { an: 33334, binh: 33333, chi: 33333 });
+  });
+
+  test('Chia đều dư 2đ: hai người đầu danh sách mỗi người thêm 1đ', function () {
+    equal(Calc.splitEqual(11, ['an', 'binh', 'chi']), { an: 4, binh: 4, chi: 3 });
+  });
+
+  test('Chia đều khi số tiền nhỏ hơn số người', function () {
+    equal(Calc.splitEqual(2, ['an', 'binh', 'chi']), { an: 1, binh: 1, chi: 0 });
+  });
+
+  test('Chia đều không có ai cùng chia thì báo lỗi', function () {
+    throwsWith('ít nhất một người', function () { Calc.splitEqual(1000, []); });
+  });
+
+  test('Chia đều có người bị trùng thì báo lỗi', function () {
+    throwsWith('bị trùng', function () { Calc.splitEqual(1000, ['an', 'an']); });
+  });
+
+  // ----- Người trả không tham gia -----
+  test('Người trả không tham gia khoản đó thì được nhận lại toàn bộ', function () {
+    var balances = Calc.calcBalances(trip([
+      expense(300000, 'an', Calc.splitEqual(300000, ['binh', 'chi']))
+    ]));
+    equal(balances.map(function (b) { return b.balance; }), [300000, -150000, -150000, 0]);
+    equal(Calc.suggestTransfers(balances), [
+      { fromId: 'binh', toId: 'an', amount: 150000 },
+      { fromId: 'chi', toId: 'an', amount: 150000 }
+    ]);
+  });
+
+  // ----- Chia tùy chỉnh -----
+  test('Chia tùy chỉnh đúng tổng thì được chấp nhận', function () {
+    var balances = Calc.calcBalances(trip([expense(100000, 'an', { an: 20000, binh: 80000 })]));
+    equal(balances.map(function (b) { return b.balance; }), [80000, -80000, 0, 0]);
+  });
+
+  test('Chia tùy chỉnh thiếu tiền thì báo lỗi', function () {
+    throwsWith('không khớp', function () { Calc.validateShares(100000, { an: 50000, binh: 49999 }); });
+  });
+
+  test('Chia tùy chỉnh thừa tiền thì báo lỗi', function () {
+    throwsWith('không khớp', function () { Calc.validateShares(100000, { an: 50000, binh: 50001 }); });
+  });
+
+  test('Phần chia âm hoặc lẻ thập phân thì báo lỗi, dù tổng vẫn khớp', function () {
+    throwsWith('không được âm', function () { Calc.validateShares(1000, { an: 1500, binh: -500 }); });
+    throwsWith('số nguyên', function () { Calc.validateShares(1000, { an: 500.5, binh: 499.5 }); });
+  });
+
+  // ----- Số tiền không hợp lệ -----
+  [
+    ['bằng 0', 0],
+    ['âm', -1000],
+    ['lẻ thập phân', 1000.5],
+    ['không phải số', NaN],
+    ['là chữ', '1000']
+  ].forEach(function (c) {
+    test('Số tiền ' + c[0] + ' thì bị từ chối', function () {
+      throwsWith('lớn hơn 0', function () { Calc.splitEqual(c[1], all); });
+      throwsWith('lớn hơn 0', function () { Calc.validateShares(c[1], { an: c[1] }); });
+    });
+  });
+
+  // ----- Người lạ -----
+  test('Người trả hoặc người cùng chia không có trong chuyến đi thì báo lỗi', function () {
+    throwsWith('Người trả', function () {
+      Calc.calcBalances(trip([expense(1000, 'la', { an: 1000 })]));
+    });
+    throwsWith('người cùng chia', function () {
+      Calc.calcBalances(trip([expense(1000, 'an', { la: 1000 })]));
+    });
+  });
+
+  // ----- Không ai nợ ai -----
+  test('Chưa có khoản chi nào thì không gợi ý chuyển', function () {
+    equal(Calc.suggestTransfers(Calc.calcBalances(trip([]))), []);
+  });
+
+  test('Mọi người đã trả bằng nhau thì không gợi ý chuyển', function () {
+    var balances = Calc.calcBalances(trip(all.map(function (id) {
+      return expense(400000, id, Calc.splitEqual(400000, all));
+    })));
+    equal(Calc.suggestTransfers(balances), []);
+  });
+
+  test('Chưa có thành viên nào thì không lỗi', function () {
+    equal(Calc.suggestTransfers([]), []);
+  });
+
+  // ----- Các quy tắc luôn phải đúng -----
+  test('Gợi ý chuyển khoản không làm thay đổi số dư ban đầu', function () {
+    var balances = Calc.calcBalances(trip1);
+    var before = stable(balances);
+    Calc.suggestTransfers(balances);
+    equal(stable(balances), before);
+  });
+
+  test('Số dư có tổng khác 0 thì báo lỗi', function () {
+    throwsWith('bằng 0', function () {
+      Calc.suggestTransfers([{ memberId: 'an', balance: 5 }, { memberId: 'binh', balance: -4 }]);
+    });
+  });
+
+  test('300 chuyến đi tạo tự động: tổng số dư bằng 0, chuyển xong hết nợ, tối đa n-1 lần', function () {
+    // Bộ sinh số cố định để lần chạy nào cũng ra cùng dữ liệu.
+    var seed = 20261223;
+    function rand(max) {
+      seed = (seed * 48271) % 2147483647;
+      return seed % max;
+    }
+    for (var i = 0; i < 300; i++) {
+      var people = [];
+      for (var p = 0, n = 1 + rand(9); p < n; p++) people.push({ id: 'm' + p, name: 'Người ' + p });
+      var expenses = [];
+      for (var k = 0, count = 1 + rand(12); k < count; k++) {
+        var joined = people.filter(function () { return rand(3) > 0; });
+        if (joined.length === 0) joined = [people[0]];
+        var amount = 1 + rand(5000000);
+        var shares = Calc.splitEqual(amount, joined.map(function (m) { return m.id; }));
+        Calc.validateShares(amount, shares);
+        expenses.push(expense(amount, people[rand(n)].id, shares));
+      }
+      var balances = Calc.calcBalances({ members: people, expenses: expenses });
+      equal(sumOf(balances, 'balance'), 0);
+
+      var transfers = Calc.suggestTransfers(balances);
+      if (transfers.length > n - 1) throw new Error('Quá n-1 lần chuyển ở chuyến ' + i);
+      var after = {};
+      balances.forEach(function (b) { after[b.memberId] = b.balance; });
+      transfers.forEach(function (t) {
+        if (!Number.isInteger(t.amount) || t.amount <= 0) throw new Error('Số tiền chuyển sai ở chuyến ' + i);
+        after[t.fromId] += t.amount;
+        after[t.toId] -= t.amount;
+      });
+      Object.keys(after).forEach(function (id) { equal(after[id], 0); });
+    }
+  });
+
+  // ----- Hiện kết quả -----
+  var list = document.getElementById('results');
+  results.forEach(function (r) {
+    var li = document.createElement('li');
+    var tag = document.createElement('span');
+    li.className = r.error === null ? 'pass' : 'fail';
+    tag.className = 'tag';
+    tag.textContent = r.error === null ? 'Đạt' : 'Hỏng';
+    li.append(tag, r.name);
+    if (r.error !== null) {
+      var detail = document.createElement('span');
+      detail.className = 'detail';
+      detail.textContent = r.error;
+      li.append(detail);
+    }
+    list.append(li);
+  });
+
+  var failed = results.filter(function (r) { return r.error !== null; }).length;
+  var summary = document.getElementById('summary');
+  summary.textContent = failed === 0
+    ? 'Tất cả ' + results.length + ' kiểm thử đều đạt.'
+    : failed + ' trên ' + results.length + ' kiểm thử bị hỏng.';
+  summary.className = failed === 0 ? 'pass' : '';
+})();
+</script>
+</body>
+</html>

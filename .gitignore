@@ -1,0 +1,7 @@
+# File xuất dữ liệu chuyến đi: có thông tin thật, không đưa lên GitHub
+*.backup.json
+
+# Khóa bí mật, mật khẩu: chỉ để trên máy, không đưa lên GitHub
+.env
+.env.*
+!.env.example

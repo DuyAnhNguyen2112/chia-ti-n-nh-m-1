@@ -1,0 +1,234 @@
+/* Màu của từng người lấy theo tông các tờ tiền Việt Nam:
+   500 nghìn, 200 nghìn, 100 nghìn, 50 nghìn, 20 nghìn, 10 nghìn. */
+:root {
+  color-scheme: light;
+  --note-0: #17647f;
+  --note-1: #a8432c;
+  --note-2: #35723a;
+  --note-3: #a23d69;
+  --note-4: #3a56a0;
+  --note-5: #75630f;
+
+  --ink: #17292f;
+  --ink-soft: #4b6068;
+  --paper: #ffffff;
+  --desk: #e3edf0;
+  --line: #bccdd3;
+  --action: #17647f;
+  --action-hover: #0f4a5f;
+  --action-ink: #0f4a5f; /* chữ và đường dẫn màu xanh */
+  --field: #ffffff;
+  --field-line: #708890;
+  --focus: #b57a00;
+  --error: #a3271a;
+  --get: #dcefdd;
+  --get-ink: #1d5524;
+  --give: #fbe3dd;
+  --give-ink: #8a2417;
+  --owed: #8aa3ac;
+}
+
+/* storage.js đặt data-theme theo lựa chọn của người dùng hoặc theo máy. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --note-0: #2a7a99;
+  --note-1: #bb4e36;
+  --note-2: #3d8044;
+  --note-3: #b84c7b;
+  --note-4: #5570c2;
+  --note-5: #82701b;
+
+  --ink: #e6eff2;
+  --ink-soft: #a9bcc4;
+  --paper: #14232a;
+  --desk: #1d323b;
+  --line: #38535e;
+  --action: #2a7a99;
+  --action-hover: #226781;
+  --action-ink: #93d2e8;
+  --field: #0f1c22;
+  --field-line: #6f8b95;
+  --focus: #ffc93d;
+  --error: #ff9f8f;
+  --get: #1f4529;
+  --get-ink: #b9e8bf;
+  --give: #57271e;
+  --give-ink: #ffc9bb;
+  --owed: #7b949d;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1 { font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 650; margin-bottom: .75rem; }
+
+/* ----- Bố cục ----- */
+.layout { min-height: 100vh; }
+.entry, .outcome { padding: 1.5rem 1rem; display: grid; gap: 2.25rem; align-content: start; }
+.entry > *, .outcome > * { min-width: 0; }
+.entry { background: var(--desk); }
+
+@media (min-width: 900px) {
+  .layout { display: grid; grid-template-columns: minmax(25rem, 5fr) 7fr; }
+  .entry, .outcome { padding: 2.5rem clamp(1.5rem, 4vw, 4rem); }
+  .entry > * { width: 100%; max-width: 31rem; justify-self: end; }
+  .outcome > * { width: 100%; max-width: 42rem; }
+}
+
+.intro { display: grid; gap: .5rem; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+/* Ba nút màu giao diện: vuông, cỡ bằng hình tròn tên người (.badge). */
+.theme { flex: none; display: flex; gap: .375rem; }
+.theme label { position: relative; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--action-ink); border-radius: 4px; color: var(--action-ink); cursor: pointer; }
+.theme label::after { content: ""; position: absolute; inset: -.5rem -.1875rem; } /* vùng bấm rộng hơn hình, cho ngón tay */
+.theme label:hover { background: var(--paper); }
+.theme label:has(:checked) { background: var(--action); border-color: var(--action); color: #fff; }
+.theme label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.theme input { position: absolute; opacity: 0; pointer-events: none; }
+.theme svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hint { color: var(--ink-soft); }
+
+/* ----- Ô nhập và nút ----- */
+label, legend { font-weight: 600; }
+legend { padding: 0; }
+input[type="text"], select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+}
+::placeholder { color: var(--ink-soft); opacity: .75; }
+#trip-name { margin-top: .25rem; }
+[aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+button {
+  min-height: 2.75rem;
+  padding: .5rem 1rem;
+  border: 1px solid var(--action);
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary { width: 100%; min-height: 3rem; background: var(--action); color: #fff; }
+.primary:hover { background: var(--action-hover); }
+.secondary { border-color: var(--action-ink); background: transparent; color: var(--action-ink); white-space: nowrap; }
+.secondary:hover { background: var(--paper); }
+
+.inline { display: flex; gap: .5rem; margin-top: .25rem; }
+.inline input { flex: 1; min-width: 0; }
+.wide { width: 100%; margin-top: .5rem; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin: .25rem 0; }
+.link { padding: .5rem 0; border: 0; background: none; color: var(--action-ink); text-decoration: underline; text-underline-offset: .2em; }
+.link:hover { text-decoration-thickness: 2px; }
+.danger { color: var(--error); }
+.field { margin: 0 0 1.25rem; padding: 0; border: 0; min-width: 0; }
+.field > label { display: block; margin-bottom: .25rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.pair > * { min-width: 0; }
+
+.money { position: relative; }
+.money input { padding-right: 2rem; text-align: right; }
+.money span { position: absolute; right: .75rem; top: 50%; transform: translateY(-50%); color: var(--ink-soft); }
+
+.error { color: var(--error); font-size: .9375rem; }
+.error:not(:empty) { margin-top: .25rem; }
+.status:not(:empty) { margin-top: .5rem; font-weight: 600; }
+.status.off { color: var(--error); }
+
+/* ----- Người ----- */
+.badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--note);
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 700;
+}
+.name { min-width: 0; overflow-wrap: anywhere; }
+.people { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin-left: -.375rem; }
+.people li { min-width: 0; }
+.people button { display: flex; align-items: center; gap: .5rem; padding: .25rem .625rem .25rem .375rem; border-color: transparent; background: none; color: inherit; text-align: left; }
+.people button:hover { background: var(--paper); }
+#member-hint { margin-bottom: 1rem; }
+
+/* ----- Chia cho ai ----- */
+.mode-name { color: var(--action); }
+[data-theme="dark"] .mode-name { color: var(--action-ink); }
+.modes { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: .25rem 0 .5rem; border: 1px solid var(--action-ink); border-radius: 6px; overflow: hidden; }
+.modes input { position: absolute; opacity: 0; }
+.modes label { position: relative; cursor: pointer; }
+.modes span { display: grid; place-items: center; min-height: 2.75rem; color: var(--action-ink); }
+.modes input:checked + span { background: var(--action); color: #fff; }
+.modes input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: -4px; }
+
+.shares li + li { border-top: 1px solid var(--line); }
+.shares label { display: flex; align-items: center; gap: .625rem; min-height: 3.25rem; padding: .25rem 0; font-weight: 400; }
+.shares .name { flex: 1; }
+.shares input[type="checkbox"] { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--action); }
+.shares .money { flex: none; width: 10rem; }
+.shares .skipped { color: var(--ink-soft); }
+
+/* ----- Ai chuyển cho ai: gom theo người phải chuyển ----- */
+.transfers { display: grid; gap: 1.5rem; }
+.transfers .head { display: flex; align-items: center; gap: .625rem; padding-bottom: .5rem; border-bottom: 2px solid var(--note); }
+.transfers .head .name { flex: 1; font-size: 1.125rem; font-weight: 650; }
+.transfers .sum { color: var(--ink-soft); white-space: nowrap; }
+.transfers .row { display: flex; align-items: center; gap: .625rem; padding: .625rem 0 0 2.375rem; }
+.transfers .row .name { flex: 1; font-weight: 600; }
+.transfers .row strong { font-size: 1.25rem; white-space: nowrap; }
+#copy { margin-top: 1.5rem; }
+
+/* ----- Số dư: so thanh "Đã trả" với thanh "Phần của mình" ----- */
+.balances { display: grid; gap: 1.5rem; margin-top: 1rem; }
+.balances .top { display: flex; align-items: center; gap: .625rem; margin-bottom: .5rem; }
+.balances .name { flex: 1; font-size: 1.125rem; font-weight: 650; }
+.verdict { padding: .25rem .75rem; border-radius: 6px; background: var(--desk); white-space: nowrap; }
+.verdict.get { background: var(--get); color: var(--get-ink); }
+.verdict.give { background: var(--give); color: var(--give-ink); }
+.bar-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr) minmax(6rem, auto); align-items: center; gap: .5rem; font-size: .9375rem; line-height: 1.75; }
+.bar-row .amount { text-align: right; white-space: nowrap; }
+.track { height: .875rem; background: var(--desk); }
+.track span { display: block; height: 100%; }
+.track .paid { background: var(--action); }
+.track .owed { background: var(--owed); }
+
+/* ----- Khoản chi ----- */
+.heading-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; }
+.total { padding: .125rem .625rem; margin-bottom: .75rem; border-radius: 4px; background: #ffd83d; color: #17292f; font-size: 1.125rem; font-weight: 600; text-transform: uppercase; }
+.expenses li { padding: .75rem 0; border-top: 1px solid var(--line); }
+.expenses .top { display: flex; justify-content: space-between; gap: 1rem; font-weight: 600; }
+.expenses .amount { white-space: nowrap; }
+.expenses .detail { color: var(--ink-soft); font-size: .9375rem; overflow-wrap: anywhere; }
+.expenses .links { margin: 0; }
+
+/* ----- Hộp thoại ----- */
+dialog { width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgb(15 40 50 / .55); }
+dialog p { overflow-wrap: anywhere; }
+#dialog-text:not(:empty) { margin-bottom: 1.25rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions .primary { width: auto; min-height: 2.75rem; }
+.actions .danger { border-color: var(--error); background: none; }
+.actions .danger:hover { background: var(--error); color: var(--paper); }

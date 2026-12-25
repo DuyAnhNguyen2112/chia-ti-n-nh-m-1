@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chia tiền nhóm</title>
+<meta name="description" content="Nhập các khoản đã chi và xem ai chuyển cho ai bao nhiêu.">
+<link rel="stylesheet" href="css/style.css">
+<!-- Chọn màu trước khi trang hiện ra để không bị nháy trắng khi dùng giao diện tối. -->
+<script src="js/storage.js"></script>
+<script>Store.applyTheme(Store.loadTheme());</script>
+</head>
+<body>
+<main class="layout">
+
+  <div class="entry">
+    <header class="intro">
+      <div class="title-row">
+        <h1>Chia tiền nhóm</h1>
+        <div class="theme" role="radiogroup" aria-label="Màu giao diện">
+          <label title="Màu theo máy">
+            <input type="radio" name="theme" value="auto" aria-label="Màu theo máy">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg>
+          </label>
+          <label title="Màu sáng">
+            <input type="radio" name="theme" value="light" aria-label="Màu sáng">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg>
+          </label>
+          <label title="Màu tối">
+            <input type="radio" name="theme" value="dark" aria-label="Màu tối">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+          </label>
+        </div>
+      </div>
+      <p>Nhập các khoản đã chi, trang này tính ai chuyển cho ai bao nhiêu.</p>
+    </header>
+
+    <section aria-label="Việc cần chia">
+      <label for="trip-name">Việc cần chia</label>
+      <input id="trip-name" type="text" maxlength="60" autocomplete="off" placeholder="Việc mới...">
+      <p id="other-trips" class="links" hidden></p>
+      <div class="links">
+        <button type="button" id="trip-new" class="link">Thêm việc khác</button>
+        <button type="button" id="trip-export" class="link">Xuất file</button>
+        <button type="button" id="trip-import" class="link">Nhập file</button>
+        <button type="button" id="trip-delete" class="link danger">Xóa việc</button>
+      </div>
+      <input id="trip-file" type="file" accept=".json,application/json" aria-label="Chọn file để nhập" hidden>
+      <p class="hint">Dữ liệu chỉ nằm trong trình duyệt này. Xuất file để có bản dự phòng.</p>
+      <p id="trip-status" class="status" role="status"></p>
+      <p id="trip-error" class="error" role="alert"></p>
+    </section>
+
+    <section aria-labelledby="members-heading">
+      <h2 id="members-heading">Người đi cùng</h2>
+      <ul id="member-list" class="people"></ul>
+      <p id="member-hint" class="hint" hidden>Bấm vào tên để sửa hoặc xóa.</p>
+      <form id="member-form" novalidate>
+        <label for="member-name">Tên hoặc biệt danh</label>
+        <div class="inline">
+          <input id="member-name" type="text" maxlength="30" autocomplete="off" aria-describedby="member-error">
+          <button type="submit" class="secondary">Thêm người</button>
+        </div>
+        <p id="member-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="expense-heading">
+      <h2 id="expense-heading">Khoản chi mới</h2>
+      <p id="expense-locked" class="hint">Thêm ít nhất hai người rồi nhập khoản chi ở đây.</p>
+
+      <form id="expense-form" novalidate hidden>
+        <div class="field">
+          <label for="expense-title">Chi cho thứ gì</label>
+          <input id="expense-title" type="text" maxlength="80" autocomplete="off" aria-describedby="title-error">
+          <p id="title-error" class="error" role="alert"></p>
+        </div>
+
+        <div class="pair">
+          <div class="field">
+            <label for="expense-amount">Số tiền</label>
+            <div class="money">
+              <input id="expense-amount" type="text" inputmode="numeric" autocomplete="off" aria-describedby="amount-error">
+              <span aria-hidden="true">đ</span>
+            </div>
+            <p id="amount-error" class="error" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="expense-payer">Người trả</label>
+            <select id="expense-payer" aria-describedby="payer-error"></select>
+            <p id="payer-error" class="error" role="alert"></p>
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend>Chia cho ai</legend>
+          <div class="modes">
+            <label><input type="radio" name="mode" value="equal" checked><span>Chia đều</span></label>
+            <label><input type="radio" name="mode" value="custom"><span>Tùy chỉnh</span></label>
+          </div>
+          <p id="split-hint" class="hint"></p>
+          <ul id="share-list" class="shares"></ul>
+          <p id="split-status" class="status" role="status"></p>
+          <p id="split-error" class="error" role="alert"></p>
+        </fieldset>
+
+        <button type="submit" id="expense-submit" class="primary">Thêm khoản chi</button>
+        <button type="button" id="expense-cancel" class="secondary wide" hidden>Hủy sửa</button>
+        <p id="expense-done" class="status" role="status"></p>
+      </form>
+    </section>
+  </div>
+
+  <div class="outcome">
+    <section aria-labelledby="transfers-heading">
+      <h2 id="transfers-heading">Ai chuyển cho ai</h2>
+      <p id="transfers-empty" class="hint"></p>
+      <ul id="transfer-list" class="transfers"></ul>
+      <div id="copy" hidden>
+        <button type="button" id="copy-button" class="secondary">Sao chép kết quả</button>
+        <p id="copy-status" class="status" role="status"></p>
+      </div>
+    </section>
+
+    <section id="balances" aria-labelledby="balances-heading" hidden>
+      <h2 id="balances-heading">Số dư từng người</h2>
+      <p class="hint">Trả nhiều hơn phần của mình thì được nhận lại. Trả ít hơn thì phải chuyển thêm.</p>
+      <ul id="balance-list" class="balances"></ul>
+    </section>
+
+    <section id="expenses" aria-labelledby="expenses-heading" hidden>
+      <div class="heading-row">
+        <h2 id="expenses-heading">Các khoản đã chi</h2>
+        <p class="total">Tổng <strong id="total"></strong></p>
+      </div>
+      <ul id="expense-list" class="expenses"></ul>
+    </section>
+  </div>
+
+</main>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form id="dialog-form" novalidate>
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-text"></p>
+    <div id="dialog-field" class="field">
+      <label id="dialog-label" for="dialog-input"></label>
+      <input id="dialog-input" type="text" autocomplete="off" aria-describedby="dialog-error">
+      <p id="dialog-error" class="error" role="alert"></p>
+    </div>
+    <div id="dialog-actions" class="actions"></div>
+  </form>
+</dialog>
+
+<script src="js/calc.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
